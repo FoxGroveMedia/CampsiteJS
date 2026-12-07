@@ -33,7 +33,8 @@ export const defaultConfig: CampsiteConfig = {
     formats: [".webp"],
     inputFormats: [".jpg", ".jpeg", ".png"],
     preserveOriginal: true,
-    pictureElements: true
+    pictureElements: true,
+    widths: [640, 1280, 1920]
   },
   port: 4173,
   integrations: { nunjucks: true, liquid: false, mustache: false, vue: false, alpine: false }

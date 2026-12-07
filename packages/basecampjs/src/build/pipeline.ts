@@ -6,7 +6,7 @@ import { cleanDir, copyPublic, walkFiles } from "../utils/fs.js";
 import { kolor } from "../utils/logger.js";
 import { createNunjucksEnv, createLiquidEnv } from "../render/engines.js";
 import { loadData } from "./data.js";
-import { renderPage } from "./pages.js";
+import { renderPage, getCollectionWarnings } from "./pages.js";
 import { processImages, wrapImagesInPicture, minifyCSSFiles, minifyHTMLFiles, cacheBustAssets, generateSitemap } from "./assets.js";
 import type { BuildOptions } from "../types.js";
 
@@ -58,6 +58,7 @@ export async function build(cwdArg: string = process.cwd(), options: BuildOption
   }
   
   const data = await loadData([dataDir, collectionsDir]);
+  getCollectionWarnings(data, config).forEach((warning) => console.warn(kolor.yellow(`⚠️  ${warning}`)));
 
   await cleanDir(outDir);
   await copyPublic(publicDir, outDir, config.excludeFiles);
@@ -65,7 +66,7 @@ export async function build(cwdArg: string = process.cwd(), options: BuildOption
   // Only compress photos during production builds, not during dev mode
   const shouldCompressPhotos = options.skipImageCompression !== true && config.compressPhotos;
   if (shouldCompressPhotos) {
-    await processImages(outDir, config);
+    await processImages(outDir, config, { cacheDir: join(cwdArg, "node_modules", ".cache", "campsite", "images") });
   }
 
   const files = await walkFiles(pagesDir);

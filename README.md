@@ -23,7 +23,7 @@ Welcome to CampsiteJS, the static site generator that feels like a weekend in th
 - AI-agent friendly: every project ships an `AGENTS.md`, commands exit non-zero on problems, and `--json` output for scripts
 - Flexible templating: Mustache, Markdown, Nunjucks, Liquid, optional Vue/Alpine sprinkles
 - Friendly defaults: warm colors, simple layouts, and Tailwind-ready styles
-- Batteries included: dev server, file watcher, image compression with automatic `<picture>` tags, and static output to `public/`
+- Batteries included: dev server with live reload, responsive image compression with automatic `<picture>`/`srcset`, and static output to `public/`
 
 ## 🚀 Fast Start (New Site)
 ```
@@ -77,11 +77,11 @@ pnpm run dev
 - Runs the sample site using the local basecampjs build
 - Scripts: `pnpm run build` (clean production ready build to public/), `pnpm run serve` (serve existing public/)
 - HTML/CSS minification, you can enable it in `campsite.config.js`
-- Image compression (WebP/AVIF) with automatic `<picture>` tags: enable `compressPhotos` in `campsite.config.js`
+- Responsive image compression (WebP/AVIF in several widths) with automatic `<picture>`/`srcset`: enable `compressPhotos` in `campsite.config.js`
 
 ## 🚦 CampsiteJS Commands
 - `npx camper init` — scaffold config, folders, and starter files in cwd
-- `npx camper dev` — watch `src/` and `static/`, rebuild, and serve from `public/`
+- `npx camper dev` — watch `src/` and `static/`, rebuild, serve from `public/`, and live-reload open pages (CSS swaps in place; build errors show in the page)
 - `npx camper build` — clean build to `public/`
 - `npx camper preview` — build then serve the production output
 - `npx camper serve` — serve an existing `public/`
@@ -90,8 +90,8 @@ pnpm run dev
 - `npx camper check` — validate config and project structure (exits 1 if there are problems)
 - `npx camper agents` — add `AGENTS.md` + `CLAUDE.md` for AI coding agents (`--force` regenerates)
 - `npx camper upgrade` — update CampsiteJS/basecampjs dependencies
-- `npx camper make:page <name>` — add a page in `src/pages/`
-- `npx camper make:post <name>` — add a blog post in `src/pages/blog/`
+- `npx camper make:page <name>` — add `src/pages/<name>/index.njk`, served at `/<name>/` (nested names like `services/soil` work; `--flat` creates `src/pages/<name>.njk` → `/<name>.html`)
+- `npx camper make:post <name>` — add a blog post in `src/pages/blog/<name>/`
 - `npx camper make:layout <name>` — add a layout in `src/layouts/`
 - `npx camper make:component <name>` — add a component in `src/components/`
 - `npx camper make:partial <name>` — add a partial in `src/partials/`
@@ -110,10 +110,11 @@ Read more guides and examples: https://campsitejs.dev/docs
 - Config: `campsite.config.js` controls `siteName`, `srcDir`, `outDir`, engines, integrations.
 - Pages: Markdown with frontmatter or `.njk` templates; other files copy through.
 - Layouts: Nunjucks defaults with a base layout and content block. Layouts can nest: set `layout:` in a layout's own front matter (any engine), or use Nunjucks `{% extends %}`.
-- Dev loop: file watcher rebuilds on change; output served from `public/`.
+- Dev loop: file watcher rebuilds on change and live-reloads the browser; output served from `public/`.
+- Template data: `page.*` (front matter, plus `page.path`), `site.*` (config, plus `src/collections/site.json`), and `collections.*`. Each collection is also a top-level variable unless its name is reserved (`page`, `frontmatter`, `collections`, `content`, `title`, `isActive`); built-ins always win and the build warns about clashes. `frontmatter` is an alias of `page`.
 - Partials: reusable snippets in `src/partials/`.
 - Static assets: basecamp copies files from `static/` (default) or your `staticDir` into the output root on build.
-- Images: with `compressPhotos: true`, production builds create WebP/AVIF versions and wrap local `<img>` tags in `<picture>` so they're served. Opt out per image with `data-no-picture`, or globally with `compressionSettings.pictureElements: false`.
+- Images: with `compressPhotos: true`, production builds create WebP/AVIF versions in several widths (`compressionSettings.widths`, default `[640, 1280, 1920]`, never upscaled) and wrap local `<img>` tags in `<picture>` with `srcset`/`sizes`. Set `sizes` on an `<img>` (or `compressionSettings.sizes`) for images that aren't full-width. Generated images are cached in `node_modules/.cache/campsite`, so rebuilds only encode new or changed photos. Opt out per image with `data-no-picture`, or globally with `compressionSettings.pictureElements: false`.
 - AI agents: `AGENTS.md` in each project documents commands, folders and rules. Full docs for LLMs: https://campsitejs.dev/llms-full.txt
 - Cache busting: enable `cacheBustAssets: true` in config to add content hashes to CSS/JS filenames (e.g., `style.css` → `style-a7e4fj3f9g.css`) and automatically update HTML references on build.
 

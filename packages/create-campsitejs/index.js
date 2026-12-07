@@ -265,7 +265,8 @@ async function writeConfig(targetDir, answers) {
     formats: ${photoFormats},
     inputFormats: [".jpg", ".jpeg", ".png"],
     preserveOriginal: true,
-    pictureElements: true // serve compressed images by wrapping <img> in <picture>
+    pictureElements: true, // serve compressed images by wrapping <img> in <picture>
+    widths: [640, 1280, 1920] // responsive sizes for srcset; [] turns resizing off
   },
   integrations: {
     nunjucks: ${answers.templateEngines.includes("nunjucks")},

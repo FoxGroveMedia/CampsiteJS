@@ -6,10 +6,10 @@ This is a [CampsiteJS](https://campsitejs.dev) static site. The build engine is 
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Dev server at http://localhost:4173 that rebuilds on every change. Skips minifying and image compression. |
+| `npm run dev` | Dev server at http://localhost:4173 that rebuilds on every change and live-reloads open pages (build errors appear in the page). Skips minifying and image compression. |
 | `npm run build` | Production build into `public/`. Exits non-zero if the build fails. |
 | `npx camper check` | Validates the config and project structure. Exits 1 if anything needs fixing. |
-| `npx camper make:page about` | Creates `src/pages/about.njk` (served at `/about.html`). Also: `make:layout`, `make:partial`, `make:collection`, `make:post`, `make:component`. |
+| `npx camper make:page about` | Creates `src/pages/about/index.njk` (served at `/about/`). Nested: `make:page services/soil`. Add `--flat` for `src/pages/about.njk` (`/about.html`). Also: `make:layout`, `make:partial`, `make:collection`, `make:post`, `make:component`. |
 | `npx camper --help` | Lists every command. |
 
 After changing anything, run `npm run build` and confirm it exits 0 with no warnings.
@@ -18,10 +18,10 @@ After changing anything, run `npm run build` and confirm it exits 0 with no warn
 
 | Path | What goes here |
 | --- | --- |
-| `src/pages/` | Pages. The file path is the URL: `src/pages/about.njk` → `/about.html`, and `src/pages/about/index.njk` → `/about/` (use folders for clean URLs). Supports `.njk`, `.md`, `.liquid`, `.mustache` and `.html`. |
+| `src/pages/` | Pages. The file path is the URL: `src/pages/about/index.njk` → `/about/` (preferred, clean URLs) and `src/pages/about.njk` → `/about.html`. Supports `.njk`, `.md`, `.liquid`, `.mustache` and `.html`. |
 | `src/layouts/` | Layouts. A page picks one with `layout: base.njk` in its front matter. |
 | `src/partials/` | Reusable snippets: `{% include "header.njk" %}`. |
-| `src/collections/` | JSON data. `src/collections/team.json` is available in every template as `collections.team` (and `team`). |
+| `src/collections/` | JSON data. `src/collections/team.json` is available in every template as `collections.team` (and `team`). `site.json` adds keys to `site` (`site.phone`). Don't name a collection `page`, `frontmatter`, `collections`, `content`, `title` or `isActive`: those stay built-in and the build warns. |
 | `static/` | Static assets copied as-is to the site root: `static/images/logo.svg` → `/images/logo.svg`. |
 | `public/` | **Build output. Generated, never edit.** Deleted and rebuilt on every build. Deploy this folder. |
 | `campsite.config.js` | Site settings: `siteName`, `siteUrl`, minifying, image compression, template engine hooks. |
@@ -38,8 +38,8 @@ After changing anything, run `npm run build` and confirm it exits 0 with no warn
 
 Available in every page and layout:
 
-- `page.*`: the current page's front matter, plus `page.path` (its URL)
-- `site.name`, `site.config`: values from `campsite.config.js`
+- `page.*`: the current page's front matter, plus `page.path` (its URL). `frontmatter.*` is an older alias for the same object; use `page`.
+- `site.name`, `site.config`: values from `campsite.config.js`, plus any keys in `src/collections/site.json`
 - `collections.*`: every JSON file in `src/collections/`
 - `content`: inside a layout, the rendered page. Output it with `{{ content | safe }}`.
 - `{{ item.url | isActive(page.path) }}`: true for the current page's URL, for navigation menus
@@ -69,6 +69,6 @@ hooks: {
 
 ## Images
 
-With `compressPhotos: true`, production builds create AVIF/WebP versions of the JPEG and PNG files in `static/` and wrap each local `<img>` in a `<picture>` element that serves them. Use plain `<img src="/images/photo.jpg" alt="…">` tags. Add `data-no-picture` to an `<img>` to skip it.
+With `compressPhotos: true`, production builds create AVIF/WebP versions of the JPEG and PNG files in `static/`, in several widths (640, 1280 and 1920px by default, never larger than the original), and wrap each local `<img>` in a `<picture>` element with `srcset`, so browsers download the smallest file that fits. Use plain `<img src="/images/photo.jpg" alt="…">` tags. For an image that isn't full-width, add a `sizes` attribute, e.g. `sizes="(min-width: 1024px) 50vw, 100vw"`. Add `data-no-picture` to an `<img>` to skip it. Generated images are cached in `node_modules/.cache/campsite`, so only new or changed photos are re-encoded.
 
 Docs: https://campsitejs.dev/docs · Agent guide: https://campsitejs.dev/docs/ai-agents · Full docs for LLMs: https://campsitejs.dev/llms-full.txt

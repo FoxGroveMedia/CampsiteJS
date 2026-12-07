@@ -18,7 +18,8 @@ export default {
     formats: [],
     inputFormats: [".jpg", ".jpeg", ".png"],
     preserveOriginal: true,
-    pictureElements: true
+    pictureElements: true,
+    widths: [640, 1280, 1920] // responsive sizes for srcset; [] turns resizing off
   },
   integrations: {
     nunjucks: true,

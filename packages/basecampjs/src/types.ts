@@ -14,6 +14,17 @@ export interface CompressionSettings {
    * builds only. Opt out per image with `data-no-picture`. Default: true.
    */
   pictureElements?: boolean;
+  /**
+   * Responsive widths (px) to generate for each photo, in addition to the full size:
+   * photo.jpg → photo-640w.avif, photo-1280w.avif … Only widths smaller than the original
+   * are created. `[]` turns resizing off. Default: [640, 1280, 1920].
+   */
+  widths?: number[];
+  /**
+   * Default `sizes` attribute for <source> elements when an <img> has no `sizes` of its
+   * own, e.g. "(min-width: 1024px) 50vw, 100vw". Default: "100vw".
+   */
+  sizes?: string;
 }
 
 export interface Integrations {
@@ -62,12 +73,16 @@ export interface PageContext {
   site: {
     name: string;
     config: CampsiteConfig;
+    /** Extra keys from src/collections/site.json, if it exists. */
+    [key: string]: unknown;
   };
   page: PageFrontmatter & {
     content: string;
     source: string;
     path: string;
   };
+  /** Alias of `page` (same object). Prefer `page` in new templates. */
+  frontmatter?: PageContext["page"];
   collections: Collections;
   isActive: (url: string) => boolean;
   [key: string]: unknown;
@@ -98,6 +113,10 @@ export interface ProcessedImage {
   path: string;
   format: string;
   size: number;
+  /** Pixel width of the generated file. */
+  width?: number;
+  /** True when the file was copied from the build cache instead of re-encoded. */
+  cached?: boolean;
 }
 
 export interface AssetMap {

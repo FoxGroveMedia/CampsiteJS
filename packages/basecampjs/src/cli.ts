@@ -45,8 +45,9 @@ function showHelp(): void {
   console.log("                    Checks and upgrades basecampjs and dependencies\n");
   
   console.log(kolor.bold("Make Commands:"));
-  console.log("  " + kolor.cyan("make:page") + " " + kolor.dim("<name>") + "    Create a new page in src/pages/");
-  console.log("  " + kolor.cyan("make:post") + " " + kolor.dim("<name>") + "    Create a new blog post in src/pages/blog/");
+  console.log("  " + kolor.cyan("make:page") + " " + kolor.dim("<name>") + "    Create src/pages/<name>/index.njk, served at /<name>/");
+  console.log("                    Use --flat for src/pages/<name>.njk (/<name>.html)");
+  console.log("  " + kolor.cyan("make:post") + " " + kolor.dim("<name>") + "    Create a blog post in src/pages/blog/<name>/ (also --flat)");
   console.log("  " + kolor.cyan("make:layout") + " " + kolor.dim("<name>") + "  Create a new layout in src/layouts/");
   console.log("  " + kolor.cyan("make:component") + " " + kolor.dim("<name>") + " Create a new component in src/components/");
   console.log("  " + kolor.cyan("make:partial") + " " + kolor.dim("<name>") + " Create a new partial in src/partials/");

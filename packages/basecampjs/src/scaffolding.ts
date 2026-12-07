@@ -6,6 +6,8 @@ import { agentsGuide, CLAUDE_MD, type AgentsGuideOptions } from "./agents.js";
 import { ensureDir, walkFiles, getExt } from "./utils/fs.js";
 import { slugify, formatDate } from "./utils/paths.js";
 import { kolor } from "./utils/logger.js";
+import { loadData } from "./build/data.js";
+import { getCollectionWarnings } from "./build/pages.js";
 import type { CampsiteConfig, MakeContentResult } from "./types.js";
 
 const cwd = process.cwd();
@@ -306,6 +308,8 @@ export async function check(): Promise<void> {
   const pagesDir = join(srcDir, "pages");
   const layoutsDir = join(srcDir, "layouts");
   const publicDir = resolve(cwd, config.staticDir || "static");
+  const collectionData = await loadData([join(srcDir, "data"), join(srcDir, "collections")]);
+  getCollectionWarnings(collectionData, config).forEach((warning) => console.log(kolor.yellow(`⚠️  ${warning}`)));
 
   // Check src directory
   if (!existsSync(srcDir)) {
@@ -554,7 +558,9 @@ export async function makeContent(type: string, args: string[]): Promise<void> {
     console.log(kolor.red("❌ Missing name argument"));
     console.log(kolor.dim(`Usage: camper make:${type} <name> [name2, name3, ...]`));
     console.log(kolor.dim("\nExamples:"));
-    console.log(kolor.dim("  camper make:page about"));
+    console.log(kolor.dim("  camper make:page about              → src/pages/about/index.njk (/about/)"));
+    console.log(kolor.dim("  camper make:page about --flat       → src/pages/about.njk (/about.html)"));
+    console.log(kolor.dim("  camper make:page services/soil      → src/pages/services/soil/index.njk"));
     console.log(kolor.dim("  camper make:page home, about, contact"));
     console.log(kolor.dim("  camper make:collection products, categories\n"));
     process.exit(1);
@@ -563,7 +569,8 @@ export async function makeContent(type: string, args: string[]): Promise<void> {
   // Join all args and split by comma to support both formats:
   // camper make:page home about contact
   // camper make:page home, about, contact
-  const namesString = args.join(" ");
+  const flat = args.includes("--flat");
+  const namesString = args.filter((arg) => arg !== "--flat").join(" ");
   const names = namesString.split(",").map(n => n.trim()).filter(n => n.length > 0);
 
   if (names.length === 0) {
@@ -588,7 +595,7 @@ export async function makeContent(type: string, args: string[]): Promise<void> {
   let skipCount = 0;
 
   for (const name of names) {
-    const result = await createSingleContent(type, name, srcDir, config, defaultExt);
+    const result = await createSingleContent(type, name, srcDir, config, defaultExt, flat);
     if (result.success) successCount++;
     if (result.skipped) skipCount++;
   }
@@ -608,16 +615,42 @@ async function createSingleContent(
   name: string,
   srcDir: string,
   config: CampsiteConfig,
-  defaultExt: string
+  defaultExt: string,
+  flat: boolean = false
 ): Promise<MakeContentResult> {
   // Check if user provided an extension
-  const hasExtension = name.includes(".");
-  const providedExt = hasExtension ? extname(name) : null;
-  const nameWithoutExt = hasExtension ? basename(name, providedExt!) : name;
-  
+  const providedExt = extname(name) || null;
+  const nameWithoutExt = providedExt ? basename(name, providedExt) : basename(name);
+  // Pages and posts may be nested: "services/soil" → ["services", "soil"]
+  const pathWithoutExt = providedExt ? name.slice(0, -providedExt.length) : name;
+  const segments = pathWithoutExt.split(/[\\/]+/).map((segment) => slugify(segment)).filter(Boolean);
+
   const slug = slugify(nameWithoutExt);
   const today = formatDate(new Date());
-  const title = nameWithoutExt.charAt(0).toUpperCase() + nameWithoutExt.slice(1);
+  const words = nameWithoutExt.replace(/[-_]+/g, " ").trim();
+  const title = words.charAt(0).toUpperCase() + words.slice(1);
+
+  /**
+   * Clean URLs by default: about → about/index.njk (/about/). --flat or an "index"
+   * name keeps a single file: about.njk (/about.html), index.njk (/).
+   */
+  const pageTarget = (baseDir: string, ext: string): { path: string; url: string } => {
+    const parts = segments.length > 0 ? segments : [slug || "page"];
+    const last = parts[parts.length - 1];
+    const parent = parts.slice(0, -1);
+    const pagesRoot = join(srcDir, "pages");
+    const urlBase = "/" + relative(pagesRoot, baseDir).split(/[\\/]+/).filter(Boolean).join("/");
+    const prefix = urlBase === "/" ? "/" : `${urlBase}/`;
+    if (last === "index") {
+      const dirUrl = parent.length ? `${prefix}${parent.join("/")}/` : prefix;
+      return { path: join(baseDir, ...parent, `index${ext}`), url: dirUrl };
+    }
+    if (flat) {
+      return { path: join(baseDir, ...parts.slice(0, -1), `${last}${ext}`), url: `${prefix}${parts.join("/")}.html` };
+    }
+    return { path: join(baseDir, ...parts, `index${ext}`), url: `${prefix}${parts.join("/")}/` };
+  };
+  let pageUrl: string | undefined;
 
   let targetPath: string;
   let content: string;
@@ -632,7 +665,9 @@ async function createSingleContent(
         fileExt = defaultExt;
       }
       
-      targetPath = join(srcDir, "pages", `${slug}${fileExt}`);
+      const target = pageTarget(join(srcDir, "pages"), fileExt);
+      targetPath = target.path;
+      pageUrl = target.url;
       
       // Determine if we should use markdown content based on extension
       const useMarkdown = fileExt === ".md";
@@ -670,7 +705,9 @@ title: ${title}
         fileExt = defaultExt;
       }
       
-      targetPath = join(postsDir, `${slug}${fileExt}`);
+      const target = pageTarget(postsDir, fileExt);
+      targetPath = target.path;
+      pageUrl = target.url;
       
       const useMarkdown = fileExt === ".md";
       
@@ -782,6 +819,6 @@ author: Your Name
   await ensureDir(dirname(targetPath));
   await writeFile(targetPath, content, "utf8");
 
-  console.log(kolor.dim(`  ✅ ${relative(cwd, targetPath)}`));
+  console.log(kolor.dim(`  ✅ ${relative(cwd, targetPath)}${pageUrl ? ` → ${pageUrl}` : ""}`));
   return { success: true, skipped: false };
 }

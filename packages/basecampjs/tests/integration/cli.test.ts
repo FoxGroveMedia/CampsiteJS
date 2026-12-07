@@ -77,15 +77,15 @@ describe('CLI integration tests', () => {
     const result = await runCLI(['make:page', 'test-page'], testDir);
     expect(result.code).toBe(0);
     
-    // Assert page was created with default extension (.njk)
-    const pagePath = join(srcDir, 'test-page.njk');
+    // Assert page was created as a clean-URL folder with the default extension (.njk)
+    const pagePath = join(srcDir, 'test-page', 'index.njk');
     const exists = await stat(pagePath).then(() => true).catch(() => false);
     expect(exists).toBe(true);
     
     // Check content
     const content = await readFile(pagePath, 'utf-8');
     expect(content).toContain('---');
-    expect(content).toContain('title: Test-page');
+    expect(content).toContain('title: Test page');
   });
 
   it('creates a markdown page with .md extension', async () => {
@@ -100,8 +100,8 @@ describe('CLI integration tests', () => {
     const result = await runCLI(['make:page', 'about.md'], testDir);
     expect(result.code).toBe(0);
     
-    // Assert .md page was created
-    const pagePath = join(srcDir, 'about.md');
+    // Assert .md page was created (clean URL folder)
+    const pagePath = join(srcDir, 'about', 'index.md');
     const exists = await stat(pagePath).then(() => true).catch(() => false);
     expect(exists).toBe(true);
     
