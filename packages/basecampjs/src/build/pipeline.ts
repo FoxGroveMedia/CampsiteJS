@@ -7,6 +7,7 @@ import { kolor } from "../utils/logger.js";
 import { createNunjucksEnv, createLiquidEnv } from "../render/engines.js";
 import { loadData } from "./data.js";
 import { renderPage, getCollectionWarnings } from "./pages.js";
+import { compileStyles } from "./styles.js";
 import { processImages, wrapImagesInPicture, minifyCSSFiles, minifyHTMLFiles, cacheBustAssets, generateSitemap } from "./assets.js";
 import type { BuildOptions } from "../types.js";
 
@@ -62,6 +63,13 @@ export async function build(cwdArg: string = process.cwd(), options: BuildOption
 
   await cleanDir(outDir);
   await copyPublic(publicDir, outDir, config.excludeFiles);
+
+  // Build stylesheets from src/styles/ (Tailwind via the project's CLI) into the site root
+  const styles = await compileStyles(cwdArg, outDir, config, { devMode: options.devMode });
+  styles.warnings.forEach((warning) => console.warn(kolor.yellow(`⚠️  ${warning}`)));
+  if (!options.devMode && styles.entries.length > 0) {
+    console.log(kolor.green(`✓ Built ${styles.entries.length} stylesheet(s): ${styles.entries.map((e) => "/" + e.output).join(", ")}`));
+  }
 
   // Only compress photos during production builds, not during dev mode
   const shouldCompressPhotos = options.skipImageCompression !== true && config.compressPhotos;

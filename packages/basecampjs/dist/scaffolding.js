@@ -8,6 +8,7 @@ import { slugify, formatDate } from "./utils/paths.js";
 import { kolor } from "./utils/logger.js";
 import { loadData } from "./build/data.js";
 import { getCollectionWarnings } from "./build/pages.js";
+import { resolveStyleEntries, findTailwindCli, describeStyleEntry, TAILWIND_INSTALL_HINT } from "./build/styles.js";
 const cwd = process.cwd();
 /**
  * Detect the user's preferred package manager.
@@ -67,7 +68,8 @@ export async function init() {
         await ensureDir(dir);
     }
     // Create basic config file
-    const configContent = `export default {
+    const configContent = `/** @type {import('basecampjs').Config} */
+export default {
   siteName: "My Campsite",
   siteUrl: "https://example.com", // set to your real domain before deploying
   srcDir: "src",       // pages, layouts, partials, collections
@@ -184,7 +186,7 @@ public/
 }
 /** Detect whether a project compiles Tailwind CSS. */
 function usesTailwind(dir) {
-    if (existsSync(join(dir, "src", "styles", "tailwind.css")))
+    if (existsSync(join(dir, "src", "styles", "tailwind.css")) || existsSync(join(dir, "src", "styles", "style.css")))
         return true;
     try {
         const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
@@ -221,9 +223,13 @@ export async function agents(force = false) {
         process.exitCode = 1;
         return;
     }
+    const config = await loadConfig(cwd).catch(() => null);
+    const entries = config ? resolveStyleEntries(config, cwd) : [];
+    const main = entries.find((entry) => entry.tailwind) || entries[0];
     const written = await writeAgentFiles(cwd, {
         packageManager: detectPackageManager(cwd),
-        tailwind: usesTailwind(cwd),
+        tailwind: entries.length > 0 ? entries.some((entry) => entry.tailwind) : usesTailwind(cwd),
+        stylesheet: main ? { input: relative(cwd, main.input), output: `/${main.output}` } : undefined,
         overwrite: force
     });
     if (written.length === 0) {
@@ -285,6 +291,21 @@ export async function check() {
     const publicDir = resolve(cwd, config.staticDir || "static");
     const collectionData = await loadData([join(srcDir, "data"), join(srcDir, "collections")]);
     getCollectionWarnings(collectionData, config).forEach((warning) => console.log(kolor.yellow(`⚠️  ${warning}`)));
+    // Stylesheets built from src/styles/ (or the `styles` option)
+    const styleEntries = resolveStyleEntries(config, cwd);
+    for (const entry of styleEntries) {
+        if (!existsSync(entry.input)) {
+            console.log(kolor.red(`❌ Stylesheet not found: ${relative(cwd, entry.input)} (listed in \`styles\`)`));
+            hasIssues = true;
+        }
+        else {
+            console.log(kolor.green(`✅ Stylesheet: ${describeStyleEntry(entry, cwd)}`));
+        }
+    }
+    if (styleEntries.some((entry) => entry.tailwind) && !findTailwindCli(cwd)) {
+        console.log(kolor.red(`❌ Tailwind is used but its CLI isn't installed. Run: ${TAILWIND_INSTALL_HINT}`));
+        hasIssues = true;
+    }
     // Check src directory
     if (!existsSync(srcDir)) {
         console.log(kolor.red(`❌ Source directory not found: ${relative(cwd, srcDir)}`));

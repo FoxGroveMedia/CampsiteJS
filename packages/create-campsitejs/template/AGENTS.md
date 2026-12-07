@@ -21,6 +21,7 @@ After changing anything, run `npm run build` and confirm it exits 0 with no warn
 | `src/pages/` | Pages. The file path is the URL: `src/pages/about/index.njk` → `/about/` (preferred, clean URLs) and `src/pages/about.njk` → `/about.html`. Supports `.njk`, `.md`, `.liquid`, `.mustache` and `.html`. |
 | `src/layouts/` | Layouts. A page picks one with `layout: base.njk` in its front matter. |
 | `src/partials/` | Reusable snippets: `{% include "header.njk" %}`. |
+| `src/styles/` | Stylesheets. Each `.css` file here is built to the site root on every build: `src/styles/style.css` → `/style.css`. Files starting with `_` are partials for `@import`. |
 | `src/collections/` | JSON data. `src/collections/team.json` is available in every template as `collections.team` (and `team`). `site.json` adds keys to `site` (`site.phone`). Don't name a collection `page`, `frontmatter`, `collections`, `content`, `title` or `isActive`: those stay built-in and the build warns. |
 | `static/` | Static assets copied as-is to the site root: `static/images/logo.svg` → `/images/logo.svg`. |
 | `public/` | **Build output. Generated, never edit.** Deleted and rebuilt on every build. Deploy this folder. |
@@ -30,7 +31,7 @@ After changing anything, run `npm run build` and confirm it exits 0 with no warn
 
 - Never edit files in `public/`. Change the source in `src/` or `static/` and rebuild.
 - Put images, fonts, scripts and other static files in `static/` and link to them with root-relative URLs, like `/images/photo.jpg`.
-- Styles: edit `src/styles/tailwind.css`. It compiles to `static/style.css`, which is generated, so don't edit it directly.
+- Styles: this project uses Tailwind. Use Tailwind classes in templates, and put custom CSS in `src/styles/style.css`. `camper build` and `camper dev` compile it to `/style.css`; there is no separate CSS command, and no CSS file belongs in `static/`.
 - Shared data (navigation, contact details, prices, team members) belongs in `src/collections/*.json`, not hardcoded in several templates.
 - Set `siteUrl` in `campsite.config.js` before deploying. The build warns while it's still `https://example.com`.
 

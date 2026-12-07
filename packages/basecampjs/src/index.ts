@@ -8,6 +8,7 @@
 
 // Type exports
 export type {
+  Config,
   CampsiteConfig,
   CompressionSettings,
   Integrations,
@@ -25,15 +26,18 @@ export type {
 
 export type { ConfigIssues } from "./config.js";
 export type { AgentsGuideOptions } from "./agents.js";
+export type { StyleEntry } from "./build/styles.js";
+export type { ServeOptions } from "./dev/server.js";
 
 // Public API exports
-export { loadConfig, defaultConfig, getVersion, getConfigIssues } from "./config.js";
+export { loadConfig, defaultConfig, getVersion, getConfigIssues, defineConfig } from "./config.js";
 export { build } from "./build/pipeline.js";
 export { serve } from "./dev/server.js";
 export { dev } from "./dev/watcher.js";
 export { init, clean, check, list, upgrade, makeContent, agents, writeAgentFiles } from "./scaffolding.js";
 export { agentsGuide } from "./agents.js";
 export { wrapImagesInPicture } from "./build/assets.js";
+export { compileStyles, resolveStyleEntries } from "./build/styles.js";
 
 // Template engine utilities
 export { createNunjucksEnv, createLiquidEnv, md } from "./render/engines.js";

@@ -2,7 +2,16 @@ import { existsSync } from "fs";
 import { readFile } from "fs/promises";
 import { join, dirname, resolve, sep } from "path";
 import { pathToFileURL, fileURLToPath } from "url";
-import type { CampsiteConfig } from "./types.js";
+import type { CampsiteConfig, Config } from "./types.js";
+
+/**
+ * Optional helper for campsite.config.js that gives editors autocomplete:
+ * `import { defineConfig } from "basecampjs"; export default defineConfig({ ... })`.
+ * Returns the config unchanged. The JSDoc `@type {import('basecampjs').Config}` comment does the same without an import.
+ */
+export function defineConfig(config: Config): Config {
+  return config;
+}
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 

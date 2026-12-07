@@ -1,4 +1,5 @@
 // Replaced by create-campsitejs with your chosen options when the project is created.
+/** @type {import('basecampjs').Config} */
 export default {
   port: 4173,
   siteName: "Campsite",

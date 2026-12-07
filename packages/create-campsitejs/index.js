@@ -246,7 +246,8 @@ async function writeConfig(targetDir, answers) {
     : "[]";
   const compressPhotos = answers.photoCompression.length > 0;
 
-  const config = `export default {
+  const config = `/** @type {import('basecampjs').Config} */
+export default {
   port: 4173,
   siteName: "${answers.projectName}",
   siteUrl: "https://example.com", // set to your real domain before deploying
@@ -313,26 +314,19 @@ async function updatePackageJson(targetDir, answers) {
     delete pkg.scripts[script];
   });
 
+  // camper builds src/styles/*.css itself (Tailwind through the project's CLI), so there
+  // are no separate CSS scripts and no npm-run-all.
+  delete devDeps["npm-run-all"];
   if (answers.tailwind) {
     devDeps["tailwindcss"] = "^4.1.18";
     devDeps["@tailwindcss/cli"] = "^4.1.18";
-    devDeps["npm-run-all"] = "^4.1.5";
-    // Tailwind compiles into static/ (source assets); the build copies it into public/
-    pkg.scripts["build:css"] = "tailwindcss -i ./src/styles/tailwind.css -o ./static/style.css --minify";
-    pkg.scripts["dev:css"] = "tailwindcss -i ./src/styles/tailwind.css -o ./static/style.css --watch";
-    pkg.scripts["dev:site"] = "camper dev";
-    pkg.scripts["dev"] = "npm-run-all -p dev:css dev:site";
-    pkg.scripts["prebuild"] = `${answers.packageManager} run build:css`;
-    pkg.scripts["build"] = "camper build";
-    pkg.scripts["serve"] = "camper serve";
   } else {
     delete devDeps["tailwindcss"];
     delete devDeps["@tailwindcss/cli"];
-    delete devDeps["npm-run-all"];
-    pkg.scripts["dev"] = "camper dev";
-    pkg.scripts["build"] = "camper build";
-    pkg.scripts["serve"] = "camper serve";
   }
+  pkg.scripts["dev"] = "camper dev";
+  pkg.scripts["build"] = "camper build";
+  pkg.scripts["serve"] = "camper serve";
 
   await writeFile(pkgPath, JSON.stringify(pkg, null, 2) + "\n", "utf8");
 }
@@ -350,7 +344,7 @@ async function writeAgentFiles(targetDir, answers) {
   if (pm !== "npm") guide = guide.replace(/`npm run /g, `\`${pm} run `);
   guide = guide.replace(/`npx camper /g, `\`${exec} `);
   if (!answers.tailwind) {
-    guide = guide.split("\n").filter((line) => !line.startsWith("- Styles: edit `src/styles/tailwind.css`")).join("\n");
+    guide = guide.split("\n").filter((line) => !line.startsWith("- Styles: this project uses Tailwind.")).join("\n");
   }
   await writeFile(agentsPath, guide, "utf8");
   if (!existsSync(join(targetDir, "CLAUDE.md"))) {
@@ -369,9 +363,13 @@ async function pruneComponents(targetDir, answers) {
 }
 
 async function pruneCssFramework(targetDir, answers) {
-  // Remove tailwind.css if not installing Tailwind (but keep base.css)
+  // Without Tailwind, src/styles/style.css becomes a plain stylesheet (still built to /style.css)
   if (!answers.tailwind) {
-    await rm(join(targetDir, "src", "styles", "tailwind.css")).catch(() => {});
+    await writeFile(
+      join(targetDir, "src", "styles", "style.css"),
+      "/* Your styles. camper builds this file to /style.css. */\n",
+      "utf8"
+    );
   }
 }
 
@@ -521,7 +519,6 @@ async function main() {
   const nextSteps = [
     `cd ${relative(process.cwd(), targetDir) || "."}`,
     ...(installed ? [] : [`${pm} install`]),
-    ...(answers.tailwind ? [`${pm} run build:css`] : []),
     `${pm} run dev`
   ];
 

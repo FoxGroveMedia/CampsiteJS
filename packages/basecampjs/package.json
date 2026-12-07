@@ -1,8 +1,8 @@
 {
   "name": "basecampjs",
-  "version": "0.0.28",
+  "version": "0.1.0",
   "type": "module",
-  "description": "BasecampJS engine for CampsiteJS static site generator.",
+  "description": "The engine behind CampsiteJS: build, serve and watch static sites, with Tailwind, responsive images and live reload.",
   "bin": {
     "camper": "./dist/index.js",
     "campsite": "./dist/index.js"
@@ -47,6 +47,7 @@
     "node": ">=18"
   },
   "devDependencies": {
+    "@tailwindcss/cli": "^4.1.18",
     "@types/csso": "^5.0.4",
     "@types/html-minifier-terser": "^7.0.2",
     "@types/markdown-it": "^14.1.2",
@@ -54,7 +55,27 @@
     "@types/node": "^25.2.0",
     "@types/nunjucks": "^3.2.6",
     "@vitest/coverage-v8": "^4.0.18",
+    "tailwindcss": "^4.1.18",
     "typescript": "^5.9.3",
     "vitest": "^4.0.18"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FoxGroveMedia/CampsiteJS.git",
+    "directory": "packages/basecampjs"
+  },
+  "homepage": "https://campsitejs.dev",
+  "bugs": {
+    "url": "https://github.com/FoxGroveMedia/CampsiteJS/issues"
+  },
+  "keywords": [
+    "campsitejs",
+    "static-site-generator",
+    "ssg",
+    "nunjucks",
+    "liquid",
+    "markdown",
+    "tailwindcss",
+    "cli"
+  ]
 }

@@ -1,6 +1,5 @@
 node_modules
 npm-debug.log*
 public/
-static/style.css
 .DS_Store
 .env

@@ -1,8 +1,8 @@
 {
   "name": "create-campsitejs",
-  "version": "0.0.25",
+  "version": "0.1.0",
   "type": "module",
-  "description": "Create a new Campsite static site (create-campsitejs alias).",
+  "description": "Create a new CampsiteJS static site: npm create campsitejs@latest",
   "bin": {
     "create-campsitejs": "./index.js",
     "campsitejs": "./index.js"
@@ -26,5 +26,14 @@
   },
   "engines": {
     "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FoxGroveMedia/CampsiteJS.git",
+    "directory": "packages/create-campsitejs"
+  },
+  "homepage": "https://campsitejs.dev",
+  "bugs": {
+    "url": "https://github.com/FoxGroveMedia/CampsiteJS/issues"
   }
 }

@@ -23,7 +23,7 @@ Welcome to CampsiteJS, the static site generator that feels like a weekend in th
 - AI-agent friendly: every project ships an `AGENTS.md`, commands exit non-zero on problems, and `--json` output for scripts
 - Flexible templating: Mustache, Markdown, Nunjucks, Liquid, optional Vue/Alpine sprinkles
 - Friendly defaults: warm colors, simple layouts, and Tailwind-ready styles
-- Batteries included: dev server with live reload, responsive image compression with automatic `<picture>`/`srcset`, and static output to `public/`
+- Batteries included: dev server with live reload, built-in Tailwind CSS (no extra scripts), responsive image compression with automatic `<picture>`/`srcset`, and static output to `public/`
 
 ## 🚀 Fast Start (New Site)
 ```
@@ -111,12 +111,17 @@ Read more guides and examples: https://campsitejs.dev/docs
 - Pages: Markdown with frontmatter or `.njk` templates; other files copy through.
 - Layouts: Nunjucks defaults with a base layout and content block. Layouts can nest: set `layout:` in a layout's own front matter (any engine), or use Nunjucks `{% extends %}`.
 - Dev loop: file watcher rebuilds on change and live-reloads the browser; output served from `public/`.
+- Stylesheets: every `.css` file in `src/styles/` is built to the site root (`src/styles/style.css` → `/style.css`; `_partials.css` are skipped). Files that `@import "tailwindcss"` are compiled with the project's Tailwind CLI, so there are no separate CSS scripts. Override with the `styles` option, or set `styles: false`.
+- Editor support: add `/** @type {import('basecampjs').Config} */` above `export default` in `campsite.config.js` for autocomplete.
 - Template data: `page.*` (front matter, plus `page.path`), `site.*` (config, plus `src/collections/site.json`), and `collections.*`. Each collection is also a top-level variable unless its name is reserved (`page`, `frontmatter`, `collections`, `content`, `title`, `isActive`); built-ins always win and the build warns about clashes. `frontmatter` is an alias of `page`.
 - Partials: reusable snippets in `src/partials/`.
 - Static assets: basecamp copies files from `static/` (default) or your `staticDir` into the output root on build.
 - Images: with `compressPhotos: true`, production builds create WebP/AVIF versions in several widths (`compressionSettings.widths`, default `[640, 1280, 1920]`, never upscaled) and wrap local `<img>` tags in `<picture>` with `srcset`/`sizes`. Set `sizes` on an `<img>` (or `compressionSettings.sizes`) for images that aren't full-width. Generated images are cached in `node_modules/.cache/campsite`, so rebuilds only encode new or changed photos. Opt out per image with `data-no-picture`, or globally with `compressionSettings.pictureElements: false`.
 - AI agents: `AGENTS.md` in each project documents commands, folders and rules. Full docs for LLMs: https://campsitejs.dev/llms-full.txt
 - Cache busting: enable `cacheBustAssets: true` in config to add content hashes to CSS/JS filenames (e.g., `style.css` → `style-a7e4fj3f9g.css`) and automatically update HTML references on build.
+
+## 📜 Changelog
+See [CHANGELOG.md](CHANGELOG.md). Upgrading from 0.0.x: [Upgrading to 0.1.0](https://campsitejs.dev/docs/getting-started/upgrading).
 
 ## 🤝 Contributing
 Pull up a camp chair and open a PR. Keep it cozy, documented, and easy to extend.

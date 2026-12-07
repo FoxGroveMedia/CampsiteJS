@@ -57,7 +57,28 @@ export interface CampsiteConfig {
   port: number;
   integrations: Integrations;
   hooks?: ConfigHooks;
+  /**
+   * Stylesheets to build. By default every `.css` file directly in `src/styles/` is built
+   * to the site root under the same name (`src/styles/style.css` → `/style.css`); files
+   * starting with `_` are partials. Files that import Tailwind are compiled with the
+   * project's Tailwind CLI; others are copied. Map outputs to inputs to override, e.g.
+   * `{ "style.css": "src/styles/tailwind.css" }`, or set `false` to turn this off.
+   */
+  styles?: Record<string, string> | false;
 }
+
+/**
+ * The shape of `campsite.config.js`. Every option is optional; unset options use the
+ * defaults. Add this line above `export default` for editor autocomplete and checking:
+ *
+ * ```js
+ * /** @type {import('basecampjs').Config} *\/
+ * ```
+ */
+export type Config = Partial<Omit<CampsiteConfig, "compressionSettings" | "integrations">> & {
+  compressionSettings?: Partial<CompressionSettings>;
+  integrations?: Partial<Integrations>;
+};
 
 // Page and rendering types
 export interface PageFrontmatter {
