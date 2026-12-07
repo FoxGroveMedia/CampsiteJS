@@ -37,9 +37,6 @@ importers:
       nunjucks:
         specifier: ^3.2.4
         version: 3.2.4(chokidar@3.6.0)
-      prompts:
-        specifier: ^2.4.2
-        version: 2.4.2
       sharp:
         specifier: ^0.33.5
         version: 0.33.5
@@ -62,9 +59,6 @@ importers:
       '@types/nunjucks':
         specifier: ^3.2.6
         version: 3.2.6
-      '@types/prompts':
-        specifier: ^2.4.9
-        version: 2.4.9
       '@vitest/coverage-v8':
         specifier: ^4.0.18
         version: 4.1.6(vitest@4.1.6)
@@ -379,9 +373,6 @@ packages:
 
   '@types/nunjucks@3.2.6':
     resolution: {integrity: sha512-pHiGtf83na1nCzliuAdq8GowYiXvH5l931xZ0YEHaLMNFgynpEqx+IPStlu7UaDkehfvl01e4x/9Tpwhy7Ue3w==}
-
-  '@types/prompts@2.4.9':
-    resolution: {integrity: sha512-qTxFi6Buiu8+50/+3DGIWLHM6QuWsEKugJnnP6iv2Mc4ncxE4A/OJkjuVOA+5X0X1S/nq5VJRa8Lu+nwcvbrKA==}
 
   '@vitest/coverage-v8@4.1.6':
     resolution: {integrity: sha512-36l628fQ/9a/8ihy97eOtEnvWQEdqULQOJtcaxtoNq0G1w3Mxd4szSahOaMM9/NGyZ+hyKcMtIW/WIxq0XQViQ==}
@@ -1215,11 +1206,6 @@ snapshots:
       undici-types: 7.24.6
 
   '@types/nunjucks@3.2.6': {}
-
-  '@types/prompts@2.4.9':
-    dependencies:
-      '@types/node': 25.9.0
-      kleur: 3.0.3
 
   '@vitest/coverage-v8@4.1.6(vitest@4.1.6)':
     dependencies:

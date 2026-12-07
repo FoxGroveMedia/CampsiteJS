@@ -31,7 +31,7 @@ export { loadConfig, defaultConfig, getVersion, getConfigIssues } from "./config
 export { build } from "./build/pipeline.js";
 export { serve } from "./dev/server.js";
 export { dev } from "./dev/watcher.js";
-export { init, clean, check, list, upgrade, makeContent, addTemplate, agents, writeAgentFiles } from "./scaffolding.js";
+export { init, clean, check, list, upgrade, makeContent, agents, writeAgentFiles } from "./scaffolding.js";
 export { agentsGuide } from "./agents.js";
 export { wrapImagesInPicture } from "./build/assets.js";
 

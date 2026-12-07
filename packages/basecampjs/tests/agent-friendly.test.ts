@@ -256,10 +256,15 @@ describe('CLI behavior for agents and CI', () => {
     expect(good.code).toBe(0);
   });
 
-  it('camper add:template without a name fails fast instead of prompting when non-interactive', async () => {
-    await writeProject(dir, { 'campsite.config.js': 'export default {};' });
-    const result = await runNode([cliPath, 'add:template'], dir);
+  it('camper add:template explains it is not available and exits 1', async () => {
+    const result = await runNode([cliPath, 'add:template', 'blog'], dir);
     expect(result.code).toBe(1);
-    expect(result.stdout).toContain('Usage: camper add:template');
+    expect(result.stdout).toContain("'add:template' is not available");
+    expect(result.stdout).toContain('make:page');
+  });
+
+  it('help no longer lists add:template', async () => {
+    const result = await runNode([cliPath, '--help'], dir);
+    expect(result.stdout).not.toContain('add:template');
   });
 });
