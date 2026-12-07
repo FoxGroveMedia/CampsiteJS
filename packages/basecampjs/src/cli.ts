@@ -6,7 +6,7 @@ import { loadConfig, getVersion } from "./config.js";
 import { build } from "./build/pipeline.js";
 import { serve } from "./dev/server.js";
 import { dev } from "./dev/watcher.js";
-import { init, clean, check, list, upgrade, makeContent, addTemplate } from "./scaffolding.js";
+import { init, clean, check, list, upgrade, makeContent, addTemplate, agents } from "./scaffolding.js";
 import { kolor } from "./utils/logger.js";
 
 const cwd = process.cwd();
@@ -26,7 +26,7 @@ function showHelp(): void {
   console.log("  " + kolor.cyan("dev") + "               Start development server with hot reloading");
   console.log("                    Watches for file changes and rebuilds automatically");
   console.log("  " + kolor.cyan("build") + "             Build your site for production");
-  console.log("                    Optimizes and outputs to public/ directory");
+  console.log("                    Renders src/ + copies static/ into public/ (exits 1 on errors)");
   console.log("  " + kolor.cyan("serve") + "             Serve the built site locally");
   console.log("                    Serves from public/ folder on http://localhost:4173");
   console.log("  " + kolor.cyan("preview") + "           Build and serve in production mode");
@@ -38,7 +38,9 @@ function showHelp(): void {
   console.log("  " + kolor.cyan("clean") + "             Remove build output directory");
   console.log("                    Deletes public/ folder for a fresh build");
   console.log("  " + kolor.cyan("check") + "             Validate config and check for issues");
-  console.log("                    Diagnoses project structure and dependencies");
+  console.log("                    Diagnoses project structure and dependencies (exits 1 on issues)");
+  console.log("  " + kolor.cyan("agents") + "            Write AGENTS.md + CLAUDE.md for AI coding agents");
+  console.log("                    Use --force to regenerate an existing AGENTS.md");
   console.log("  " + kolor.cyan("upgrade") + "           Update CampsiteJS to the latest version");
   console.log("                    Checks and upgrades basecampjs and dependencies\n");
   
@@ -156,6 +158,9 @@ export async function main(): Promise<void> {
       break;
     case "check":
       await check();
+      break;
+    case "agents":
+      await agents(argv.includes("--force") || argv.includes("-f"));
       break;
     case "list":
       await list();

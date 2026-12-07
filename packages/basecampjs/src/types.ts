@@ -8,6 +8,12 @@ export interface CompressionSettings {
   formats: string[];
   inputFormats: string[];
   preserveOriginal: boolean;
+  /**
+   * Wrap local <img> tags in <picture> with <source> entries for the generated
+   * formats (AVIF/WebP), so compressed images are actually served. Production
+   * builds only. Opt out per image with `data-no-picture`. Default: true.
+   */
+  pictureElements?: boolean;
 }
 
 export interface Integrations {

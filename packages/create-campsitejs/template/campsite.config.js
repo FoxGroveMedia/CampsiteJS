@@ -1,25 +1,29 @@
+// Replaced by create-campsitejs with your chosen options when the project is created.
 export default {
-  port: 8080,
+  port: 4173,
   siteName: "Campsite",
-  siteUrl: "https://example.com",
-  srcDir: "src",
-  outDir: "public",
+  siteUrl: "https://example.com", // set to your real domain before deploying
+  srcDir: "src",       // pages, layouts, partials, collections
+  staticDir: "static", // static assets, copied as-is to the site root
+  outDir: "public",    // build output (generated; deploy this folder)
   templateEngine: "nunjucks",
   frontmatter: true,
   minifyCSS: false,
   minifyHTML: false,
   cacheBustAssets: false,
-  excludeFiles: ['.pdf'],
+  excludeFiles: [],
   compressPhotos: false,
   compressionSettings: {
     quality: 80,
     formats: [],
     inputFormats: [".jpg", ".jpeg", ".png"],
-    preserveOriginal: true
+    preserveOriginal: true,
+    pictureElements: true
   },
   integrations: {
     nunjucks: true,
     liquid: false,
+    mustache: false,
     vue: false,
     alpine: false
   }

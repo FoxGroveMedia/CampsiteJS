@@ -19,10 +19,11 @@ Welcome to CampsiteJS, the static site generator that feels like a weekend in th
 - packages/create-campsitejs — scaffolder invoked via `npm create campsitejs@latest` (or `npx create-campsitejs@latest`)
 
 ## 🏕️ Why Camp With Us?
-- Quick setup: new sites in a few prompts
+- Quick setup: new sites in a few prompts, or one command with no prompts at all
+- AI-agent friendly: every project ships an `AGENTS.md`, commands exit non-zero on problems, and `--json` output for scripts
 - Flexible templating: Mustache, Markdown, Nunjucks, Liquid, optional Vue/Alpine sprinkles
 - Friendly defaults: warm colors, simple layouts, and Tailwind-ready styles
-- Batteries included: dev server, file watcher, and static output to `campsite/`, or choose your own build directory
+- Batteries included: dev server, file watcher, image compression with automatic `<picture>` tags, and static output to `public/`
 
 ## 🚀 Fast Start (New Site)
 ```
@@ -38,6 +39,15 @@ npm create campsitejs@latest my-campsite-name
 - Choose your package manager (npm/yarn/pnpm/bun)
 - Then choose to install dependencies right away (yes/no)
 
+### No prompts (CI, scripts, AI coding agents)
+Pass `--yes` to accept defaults, plus any flags you want to change. Prompts are also skipped automatically when no one can answer them (CI or a non-interactive shell).
+```
+npm create campsitejs@latest my-site -- --yes
+npx create-campsitejs@latest my-site --yes --no-tailwind --js alpine --pm pnpm
+npx create-campsitejs@latest my-site --json   # JSON summary on stdout
+```
+Run `npx create-campsitejs@latest --help` for every option.
+
 Then navigate to your new campsite folder:
 ```
 cd my-campsite-name
@@ -48,10 +58,10 @@ npm run dev
 ## 🌎 Global CLI Install
 Install once and use the `camper` commands anywhere:
 ```
-npm install -g campsitejs
+npm install -g basecampjs
 camper dev    # watch, rebuild, and serve
-camper build  # production build
-camper serve  # serve existing dist
+camper build  # production build into public/
+camper serve  # serve the existing public/ folder
 ```
 - `campsite` is kept as an alias to `camper`
 - Prefer `npx camper ...` if you do not want a global install
@@ -67,7 +77,7 @@ pnpm run dev
 - Runs the sample site using the local basecampjs build
 - Scripts: `pnpm run build` (clean production ready build to public/), `pnpm run serve` (serve existing public/)
 - HTML/CSS minification, you can enable it in `campsite.config.js`
-- Image optimization coming soon!
+- Image compression (WebP/AVIF) with automatic `<picture>` tags: enable `compressPhotos` in `campsite.config.js`
 
 ## 🚦 CampsiteJS Commands
 - `npx camper init` — scaffold config, folders, and starter files in cwd
@@ -77,7 +87,8 @@ pnpm run dev
 - `npx camper serve` — serve an existing `public/`
 - `npx camper list` — list pages, layouts, components, collections
 - `npx camper clean` — remove the build output directory
-- `npx camper check` — validate config and project structure
+- `npx camper check` — validate config and project structure (exits 1 if there are problems)
+- `npx camper agents` — add `AGENTS.md` + `CLAUDE.md` for AI coding agents (`--force` regenerates)
 - `npx camper upgrade` — update CampsiteJS/basecampjs dependencies
 - `npx camper make:page <name>` — add a page in `src/pages/`
 - `npx camper make:post <name>` — add a blog post in `src/pages/blog/`
@@ -93,15 +104,17 @@ Read more guides and examples: https://campsitejs.dev/docs
 ## 🗂️ Project Layout
 - packages/create-campsitejs — CLI that copies the starter template and installs deps
 - packages/basecampjs — exposes `camper dev|build|serve` (with `campsite` kept as an alias)
-- sample projects use `src/pages`, `src/layouts`, `static/` for assets; build outputs to `public/` (Laravel Valet/Herd friendly)
+- projects use `src/` for source, `static/` for static assets (copied as-is), and `public/` for build output (Laravel Valet/Herd friendly). The build refuses configs where these overlap.
 
 ## 🔥 Core Concepts
 - Config: `campsite.config.js` controls `siteName`, `srcDir`, `outDir`, engines, integrations.
 - Pages: Markdown with frontmatter or `.njk` templates; other files copy through.
-- Layouts: Nunjucks defaults with a base layout and content block.
+- Layouts: Nunjucks defaults with a base layout and content block. Layouts can nest: set `layout:` in a layout's own front matter (any engine), or use Nunjucks `{% extends %}`.
 - Dev loop: file watcher rebuilds on change; output served from `public/`.
 - Partials: reusable snippets in `src/partials/`.
 - Static assets: basecamp copies files from `static/` (default) or your `staticDir` into the output root on build.
+- Images: with `compressPhotos: true`, production builds create WebP/AVIF versions and wrap local `<img>` tags in `<picture>` so they're served. Opt out per image with `data-no-picture`, or globally with `compressionSettings.pictureElements: false`.
+- AI agents: `AGENTS.md` in each project documents commands, folders and rules. Full docs for LLMs: https://campsitejs.dev/llms-full.txt
 - Cache busting: enable `cacheBustAssets: true` in config to add content hashes to CSS/JS filenames (e.g., `style.css` → `style-a7e4fj3f9g.css`) and automatically update HTML references on build.
 
 ## 🤝 Contributing

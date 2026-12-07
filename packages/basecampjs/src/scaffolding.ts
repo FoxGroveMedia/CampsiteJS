@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from "fs";
 import { readFile, readdir, rm, writeFile, cp, mkdir } from "fs/promises";
 import { basename, dirname, extname, join, relative, resolve } from "path";
-import { loadConfig } from "./config.js";
+import { loadConfig, getConfigIssues, getVersion } from "./config.js";
+import { agentsGuide, CLAUDE_MD, type AgentsGuideOptions } from "./agents.js";
 import { ensureDir, walkFiles, getExt } from "./utils/fs.js";
 import { slugify, formatDate } from "./utils/paths.js";
 import { kolor } from "./utils/logger.js";
@@ -76,10 +77,12 @@ export async function init(): Promise<void> {
   // Create basic config file
   const configContent = `export default {
   siteName: "My Campsite",
-  srcDir: "src",
-  outDir: "public",
+  siteUrl: "https://example.com", // set to your real domain before deploying
+  srcDir: "src",       // pages, layouts, partials, collections
+  staticDir: "static", // static assets, copied as-is
+  outDir: "public",    // build output (generated; deploy this folder)
   templateEngine: "nunjucks",
-  markdown: true,
+  frontmatter: true,
   integrations: {
     nunjucks: true,
     liquid: false,
@@ -168,7 +171,7 @@ public/
       preview: "camper preview"
     },
     dependencies: {
-      basecampjs: "^0.0.25"
+      basecampjs: `^${await getVersion()}`
     }
   };
   await writeFile(join(targetDir, "package.json"), JSON.stringify(packageJson, null, 2), "utf8");
@@ -184,6 +187,9 @@ public/
     await writeFile(join(targetDir, "pnpm-workspace.yaml"), workspaceContent, "utf8");
   }
 
+  // Guide for AI coding agents (and humans): commands, folders, rules
+  await writeAgentFiles(targetDir, { packageManager: pm, tailwind: false });
+
   console.log(kolor.green("✅ Campsite initialized successfully!\n"));
 
   const installCmd = pm === "bun" ? "bun install" : `${pm} install`;
@@ -193,7 +199,68 @@ public/
   if (pm === "pnpm") {
     console.log(kolor.dim("     (Created .npmrc + pnpm-workspace.yaml so native dependencies like sharp work automatically)"));
   }
-  console.log(kolor.dim("  2. Start developing: camper dev\n"));
+  console.log(kolor.dim("  2. Start developing: camper dev"));
+  console.log(kolor.dim("  AGENTS.md describes the project for AI coding agents.\n"));
+}
+
+/** True when a person can answer prompts (not CI, not a piped or agent-driven shell). */
+export function isInteractive(): boolean {
+  return Boolean(process.stdin.isTTY && process.stdout.isTTY) && !process.env.CI;
+}
+
+/** Detect whether a project compiles Tailwind CSS. */
+function usesTailwind(dir: string): boolean {
+  if (existsSync(join(dir, "src", "styles", "tailwind.css"))) return true;
+  try {
+    const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+    return Boolean(pkg.dependencies?.tailwindcss || pkg.devDependencies?.tailwindcss);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Write AGENTS.md (and a CLAUDE.md that imports it). Existing files are kept
+ * unless `overwrite` is true. Returns the files written.
+ */
+export async function writeAgentFiles(
+  dir: string,
+  options: AgentsGuideOptions & { overwrite?: boolean } = {}
+): Promise<string[]> {
+  const written: string[] = [];
+  const agentsPath = join(dir, "AGENTS.md");
+  if (options.overwrite || !existsSync(agentsPath)) {
+    await writeFile(agentsPath, agentsGuide(options), "utf8");
+    written.push("AGENTS.md");
+  }
+  const claudePath = join(dir, "CLAUDE.md");
+  if (!existsSync(claudePath)) {
+    await writeFile(claudePath, CLAUDE_MD, "utf8");
+    written.push("CLAUDE.md");
+  }
+  return written;
+}
+
+/**
+ * `camper agents`: add or refresh AGENTS.md for AI coding agents.
+ */
+export async function agents(force: boolean = false): Promise<void> {
+  if (!existsSync(join(cwd, "campsite.config.js"))) {
+    console.log(kolor.red("❌ Not in a Campsite project directory (no campsite.config.js)"));
+    process.exitCode = 1;
+    return;
+  }
+  const written = await writeAgentFiles(cwd, {
+    packageManager: detectPackageManager(cwd),
+    tailwind: usesTailwind(cwd),
+    overwrite: force
+  });
+  if (written.length === 0) {
+    console.log(kolor.yellow("AGENTS.md and CLAUDE.md already exist. Run 'camper agents --force' to regenerate AGENTS.md."));
+    return;
+  }
+  written.forEach((file) => console.log(kolor.green(`✅ Wrote ${file}`)));
+  console.log(kolor.dim("AI coding agents (Claude Code, Codex, Cursor, Copilot…) read these automatically.\n"));
 }
 
 /**
@@ -231,7 +298,19 @@ export async function check(): Promise<void> {
   }
 
   // Load and validate config
-  const config = await loadConfig(cwd);
+  let config: CampsiteConfig;
+  try {
+    config = await loadConfig(cwd);
+  } catch (err) {
+    console.log(kolor.red(`❌ ${err instanceof Error ? err.message : String(err)}`));
+    console.log(kolor.yellow("\n⚠️  Fix campsite.config.js, then run 'camper check' again.\n"));
+    process.exitCode = 1;
+    return;
+  }
+  const { errors: configErrors, warnings: configWarnings } = getConfigIssues(config, cwd);
+  configErrors.forEach((error) => console.log(kolor.red(`❌ ${error}`)));
+  configWarnings.forEach((warning) => console.log(kolor.yellow(`⚠️  ${warning}`)));
+  if (configErrors.length > 0) hasIssues = true;
   const srcDir = resolve(cwd, config.srcDir || "src");
   const pagesDir = join(srcDir, "pages");
   const layoutsDir = join(srcDir, "layouts");
@@ -293,9 +372,14 @@ export async function check(): Promise<void> {
     console.log(kolor.dim("ℹ️  No package.json found"));
   }
 
+  if (!existsSync(join(cwd, "AGENTS.md"))) {
+    console.log(kolor.dim("ℹ️  No AGENTS.md. Run 'camper agents' to add a guide for AI coding agents."));
+  }
+
   console.log();
   if (hasIssues) {
     console.log(kolor.yellow("⚠️  Some issues found. Review the messages above."));
+    process.exitCode = 1;
   } else {
     console.log(kolor.green(kolor.bold("🎉 Everything looks good! Ready to build.")));
   }
@@ -548,7 +632,12 @@ export async function addTemplate(templateName?: string, force: boolean = false)
   // Available templates
   const availableTemplates = ["single-page", "basic-site", "blog", "docs"];
 
-  // If no template specified, prompt user
+  // If no template specified, prompt user (or fail clearly when nobody can answer)
+  if (!templateName && !isInteractive()) {
+    console.log(kolor.red("❌ No template name given."));
+    console.log(kolor.dim(`   Usage: camper add:template <${availableTemplates.join("|")}> [--force]\n`));
+    process.exit(1);
+  }
   if (!templateName) {
     const response = await prompts({
       type: "select",
@@ -607,7 +696,11 @@ export async function addTemplate(templateName?: string, force: boolean = false)
     // Handle conflicts
     let conflictStrategy: "skip" | "overwrite" | "review" | "abort" = "skip";
 
-    if (conflicts.length > 0 && !force) {
+    if (conflicts.length > 0 && !force && !isInteractive()) {
+      console.log(kolor.yellow("⚠️  Keeping existing files (non-interactive). Re-run with --force to overwrite them (backups are kept):"));
+      conflicts.forEach(f => console.log(kolor.dim(`  ⏭️  ${f}`)));
+      console.log();
+    } else if (conflicts.length > 0 && !force) {
       console.log(kolor.yellow("⚠️  Conflicts detected:"));
       conflicts.forEach(f => console.log(kolor.dim(`  ❗ ${f} (already exists)`)));
       console.log();
@@ -721,6 +814,12 @@ async function fetchTemplateFiles(
 ): Promise<Array<{ path: string; download_url: string }>> {
   const response = await fetch(apiUrl);
   
+  if (response.status === 404) {
+    throw new Error(`Template not found at ${apiUrl.replace("https://api.github.com/repos/", "github.com/")} (404). The templates repository may be private or the template may have moved.`);
+  }
+  if (response.status === 403) {
+    throw new Error("GitHub API rate limit reached. Wait a few minutes and try again.");
+  }
   if (!response.ok) {
     throw new Error(`GitHub API error: ${response.status} ${response.statusText}`);
   }

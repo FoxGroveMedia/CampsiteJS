@@ -5,6 +5,7 @@ import nunjucks from "nunjucks";
 import { Liquid } from "liquidjs";
 import Mustache from "mustache";
 import MarkdownIt from "markdown-it";
+import matter from "gray-matter";
 import { normalizeUrl } from "../utils/paths.js";
 import { walkFiles, getExt } from "../utils/fs.js";
 import { kolor } from "../utils/logger.js";
@@ -94,8 +95,23 @@ interface LayoutContext {
   [key: string]: unknown;
 }
 
+/** Maximum depth of nested layouts (layout → parent → …) before the build errors. */
+export const MAX_LAYOUT_DEPTH = 10;
+
 /**
- * Render content with a layout
+ * Render content with a layout.
+ *
+ * Layouts can be chained: a layout file may start with front matter that sets its
+ * own `layout:`, and its rendered output becomes the `content` of that parent.
+ * Other front matter keys in a layout act as defaults for `page.*` (the page's own
+ * front matter wins). Works for Nunjucks, Liquid and Mustache layouts.
+ *
+ *   ---                      ← src/layouts/post.njk
+ *   layout: base.njk
+ *   ---
+ *   <article>{{ content | safe }}</article>
+ *
+ * Nunjucks layouts can also use `{% extends "base.njk" %}` with blocks.
  */
 export async function renderWithLayout(
   layoutName: string | undefined,
@@ -104,35 +120,61 @@ export async function renderWithLayout(
   env: nunjucks.Environment,
   liquidEnv: Liquid,
   layoutsDir: string,
-  partials: Record<string, string> = {}
+  partials: Record<string, string> = {},
+  chain: string[] = []
 ): Promise<string> {
   if (!layoutName) return html;
-  const ext = getExt(layoutName);
-  const layoutCtx = {
-    ...ctx,
-    frontmatter: ctx.page || {},
-    content: html,
-    title: (ctx.page?.title as string | undefined) ?? ctx.site?.name
-  };
-
-  if (ext === ".njk") {
-    return env.render(layoutName, layoutCtx);
+  if (chain.includes(layoutName)) {
+    throw new Error(`Layout loop: ${[...chain, layoutName].join(" → ")}`);
+  }
+  if (chain.length >= MAX_LAYOUT_DEPTH) {
+    throw new Error(`Layouts are nested more than ${MAX_LAYOUT_DEPTH} levels deep: ${[...chain, layoutName].join(" → ")}`);
   }
 
-  if (ext === ".liquid" || layoutName.toLowerCase().endsWith(".liquid.html")) {
-    return liquidEnv.renderFile(layoutName, layoutCtx) as Promise<string>;
-  }
-
-  if (ext === ".mustache") {
-    const layoutPath = join(layoutsDir, layoutName);
-    if (existsSync(layoutPath)) {
-      const layoutTemplate = await readFile(layoutPath, "utf8");
-      return Mustache.render(layoutTemplate, layoutCtx, partials);
+  // Read the layout's own front matter, if it has any.
+  const layoutPath = join(layoutsDir, layoutName);
+  let layoutData: Record<string, unknown> = {};
+  let layoutBody: string | null = null;
+  if (existsSync(layoutPath)) {
+    const raw = await readFile(layoutPath, "utf8");
+    if (/^---\r?\n/.test(raw)) {
+      const parsed = matter(raw);
+      layoutData = parsed.data;
+      layoutBody = parsed.content;
+    } else if (getExt(layoutName) === ".mustache") {
+      layoutBody = raw;
     }
   }
+  const { layout: parentLayout, ...layoutDefaults } = layoutData;
+  const page = { ...layoutDefaults, ...(ctx.page || {}) };
 
-  // Unknown layout type, return unwrapped content
-  return html;
+  const layoutCtx = {
+    ...ctx,
+    page,
+    frontmatter: page,
+    content: html,
+    title: (page.title as string | undefined) ?? ctx.site?.name
+  };
+
+  const ext = getExt(layoutName);
+  let rendered: string;
+  if (ext === ".njk") {
+    rendered = layoutBody !== null ? env.renderString(layoutBody, layoutCtx) : env.render(layoutName, layoutCtx);
+  } else if (ext === ".liquid" || layoutName.toLowerCase().endsWith(".liquid.html")) {
+    rendered = layoutBody !== null
+      ? await liquidEnv.parseAndRender(layoutBody, layoutCtx) as string
+      : await liquidEnv.renderFile(layoutName, layoutCtx) as string;
+  } else if (ext === ".mustache" && layoutBody !== null) {
+    rendered = Mustache.render(layoutBody, layoutCtx, partials);
+  } else {
+    // Unknown layout type or missing Mustache layout: return unwrapped content
+    return html;
+  }
+
+  if (typeof parentLayout === "string" && parentLayout) {
+    return renderWithLayout(parentLayout, rendered, { ...ctx, page }, env, liquidEnv, layoutsDir, partials, [...chain, layoutName]);
+  }
+  return rendered;
 }
 
 // Re-export Mustache for use in page rendering

@@ -23,12 +23,17 @@ export type {
   MakeContentResult
 } from "./types.js";
 
+export type { ConfigIssues } from "./config.js";
+export type { AgentsGuideOptions } from "./agents.js";
+
 // Public API exports
-export { loadConfig, defaultConfig, getVersion } from "./config.js";
+export { loadConfig, defaultConfig, getVersion, getConfigIssues } from "./config.js";
 export { build } from "./build/pipeline.js";
 export { serve } from "./dev/server.js";
 export { dev } from "./dev/watcher.js";
-export { init, clean, check, list, upgrade, makeContent, addTemplate } from "./scaffolding.js";
+export { init, clean, check, list, upgrade, makeContent, addTemplate, agents, writeAgentFiles } from "./scaffolding.js";
+export { agentsGuide } from "./agents.js";
+export { wrapImagesInPicture } from "./build/assets.js";
 
 // Template engine utilities
 export { createNunjucksEnv, createLiquidEnv, md } from "./render/engines.js";
@@ -37,9 +42,27 @@ export { createNunjucksEnv, createLiquidEnv, md } from "./render/engines.js";
 export { slugify, formatDate, toUrlPath, normalizeUrl } from "./utils/paths.js";
 export { walkFiles, ensureDir, cleanDir, getExt, formatBytes } from "./utils/fs.js";
 
-// Run CLI when executed directly
+// Run the CLI only when executed as `camper` / `campsite`, not when imported as a library
+import { realpathSync } from "fs";
+import { fileURLToPath } from "url";
 import { main } from "./cli.js";
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+import { kolor } from "./utils/logger.js";
+
+function isCliEntry(): boolean {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  try {
+    return realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isCliEntry()) {
+  main().catch((err) => {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(kolor.red(`✖ ${message}`));
+    if (process.env.DEBUG) console.error(err);
+    process.exit(1);
+  });
+}

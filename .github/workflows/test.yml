@@ -100,11 +100,24 @@ jobs:
           echo "=== Testing --help ==="
           node packages/create-campsitejs/index.js --help
 
-          echo "=== Testing ESM module load ==="
+          echo "=== Testing ESM module load (must not scaffold anything) ==="
           node --input-type=module -e '
             import("./packages/create-campsitejs/index.js")
               .then(() => console.log("✅ ESM import successful"))
               .catch(err => { console.error(err); process.exit(1); });
           '
+          test ! -d campsite01
+
+          echo "=== Testing non-interactive creation (CI / AI agents) ==="
+          cd "$RUNNER_TEMP"
+          node "$GITHUB_WORKSPACE/packages/create-campsitejs/index.js" agent-site --yes --no-install --json > result.json
+          node -e 'const r = require("./result.json"); if (!r.ok || r.folders.output !== "public" || r.folders.static !== "static") process.exit(1)'
+          test -f agent-site/AGENTS.md
+          test -f agent-site/CLAUDE.md
+          grep -q 'staticDir: "static"' agent-site/campsite.config.js
+          grep -q 'outDir: "public"' agent-site/campsite.config.js
+
+          echo "=== Non-empty folder without --force must fail ==="
+          if node "$GITHUB_WORKSPACE/packages/create-campsitejs/index.js" agent-site --yes --no-install; then exit 1; fi
 
           echo "✅ All create-campsitejs smoke tests passed"

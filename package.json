@@ -2,7 +2,7 @@
   "name": "campsitejs",
   "private": true,
   "type": "module",
-  "version": "0.0.16",
+  "version": "0.0.17",
   "description": "Monorepo for Campsite static site generator and campsitejs CLI.",
   "license": "MIT",
   "packageManager": "pnpm@9.15.4",

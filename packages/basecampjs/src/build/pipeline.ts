@@ -1,13 +1,13 @@
 import { existsSync } from "fs";
 import { writeFile } from "fs/promises";
 import { join, relative, resolve } from "path";
-import { loadConfig } from "../config.js";
+import { loadConfig, getConfigIssues } from "../config.js";
 import { cleanDir, copyPublic, walkFiles } from "../utils/fs.js";
 import { kolor } from "../utils/logger.js";
 import { createNunjucksEnv, createLiquidEnv } from "../render/engines.js";
 import { loadData } from "./data.js";
 import { renderPage } from "./pages.js";
-import { processImages, minifyCSSFiles, minifyHTMLFiles, cacheBustAssets, generateSitemap } from "./assets.js";
+import { processImages, wrapImagesInPicture, minifyCSSFiles, minifyHTMLFiles, cacheBustAssets, generateSitemap } from "./assets.js";
 import type { BuildOptions } from "../types.js";
 
 /**
@@ -15,6 +15,16 @@ import type { BuildOptions } from "../types.js";
  */
 export async function build(cwdArg: string = process.cwd(), options: BuildOptions = {}): Promise<void> {
   const config = await loadConfig(cwdArg);
+
+  // Refuse configs that would delete source or static files; warn about placeholders
+  const issues = getConfigIssues(config, cwdArg);
+  if (issues.errors.length > 0) {
+    throw new Error(`Invalid campsite.config.js:\n  - ${issues.errors.join("\n  - ")}`);
+  }
+  if (!options.devMode) {
+    issues.warnings.forEach((warning) => console.warn(kolor.yellow(`⚠️  ${warning}`)));
+  }
+
   const srcDir = resolve(cwdArg, config.srcDir || "src");
   const pagesDir = join(srcDir, "pages");
   const layoutsDir = join(srcDir, "layouts");
@@ -65,6 +75,14 @@ export async function build(cwdArg: string = process.cwd(), options: BuildOption
   }
 
   await Promise.all(files.map((file) => renderPage(file, { pagesDir, layoutsDir, outDir, env, liquidEnv, config, data, partialsDir })));
+
+  // Serve the compressed images: wrap <img> tags in <picture> with AVIF/WebP sources
+  if (shouldCompressPhotos && config.compressionSettings?.pictureElements !== false) {
+    const wrapped = await wrapImagesInPicture(outDir, config);
+    if (wrapped > 0) {
+      console.log(kolor.green(`✓ Wrapped ${wrapped} image(s) in <picture> elements`));
+    }
+  }
 
   // Skip minification and cache busting in dev mode for faster rebuilds
   const isDevMode = options.devMode === true;
